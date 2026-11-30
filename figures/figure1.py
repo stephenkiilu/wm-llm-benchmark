@@ -34,12 +34,11 @@ COUNTS = DATA / "literature"
 BRAINS = DATA / "brain_renders"
 
 # ── SETTINGS ─────────────────────────────────────────────────────────────────
-# Layout is written on a 121 mm grid and printed at SCALE of it, so the whole
-# figure can be resized in one place. Type is set separately, in printed points,
-# so shrinking the figure does not shrink the text by the same amount.
-WIDTH_MM = 121
-HEIGHT_MM = 88
-SCALE = 0.8          # printed size: 96.8 x 70.4 mm (3.81 x 2.77 in)
+# One row, a b c d, at the width of Figure 2 so the two stack on one page.
+# Layout is in printed millimetres (SCALE 1); type is set in printed points.
+WIDTH_MM = 165
+HEIGHT_MM = 35
+SCALE = 1.0          # printed size: 165 x 35 mm (6.50 x 1.38 in)
 DPI = 600
 TEXT_PT = 8
 LETTER_PT = 9
@@ -73,18 +72,18 @@ BRAIN_FILES = {"L": "599469_left.png",
 LEGEND = [("slf1", "SLF I"), ("slf2", "SLF II"), ("slf3", "SLF III"), ("af", "AF")]
 
 # ── LAYOUT (mm from the top-left corner of the page) ────────────────────────
-# Two columns, two rows:  a b / c d.  Charts are wider than tall so each fills
-# its column; a square box here would leave a third of every column empty.
-PANEL_POS = {"a": (0, 0), "b": (61, 0), "c": (0, 46), "d": (61, 46)}  # letter x, y
-CHART_BOX = {"a": (10.5, 6.5, 45.5, 24),     # x, y, width, height
-             "b": (73, 6.5, 46.5, 24),
-             "c": (10.5, 52.5, 45.5, 24)}
-CHART_LEGEND_TOP = 39.5      # one-line legends under a and b
-# Panel d fills the bottom-right cell: two brains side by side, legend beneath.
-BRAIN_TOP = 52
-BRAIN_WIDTH = 29
-BRAIN_LEFT = {"L": 62, "R": 92}
-D_CENTRE = 91.5
+# One row: a b c d. Panel widths follow their headings and legends; d is the
+# widest because its heading is the longest.
+PANEL_POS = {"a": (0, 0), "b": (45, 0), "c": (83, 0), "d": (116, 0)}  # letter x, y
+CHART_BOX = {"a": (8.4, 5.2, 29, 19.2),      # x, y, width, height
+             "b": (56, 5.2, 24, 19.2),
+             "c": (91.4, 5.2, 22, 19.2)}
+CHART_LEGEND_TOP = 31.6      # one-line legends under a and b
+# Panel d: two brains side by side, legend beneath.
+BRAIN_TOP = 4.8
+BRAIN_WIDTH = 24
+BRAIN_LEFT = {"L": 116, "R": 141}
+D_CENTRE = 140.5
 
 
 # ── INPUTS ───────────────────────────────────────────────────────────────────
