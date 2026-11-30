@@ -66,12 +66,18 @@ VAR_NAMES = {
     "Article type": "Article type",
     "Dementia focus": "Dementia focus",
     "Disorders studied": "Disorders studied",
-    WMT: "White matter tracts studied",
+    WMT: "WM tracts studied",               # Table 1 name; keeps the key narrow
 }
 ORDER = ["gpt-4o-mini", "gpt-5-mini", "gpt-5.4-nano", "gpt-5.4-mini",
          "gpt-5.6-luna"]
 
-NCOL, NROW = 3, 2
+# One row: five square model panels, then the key, at the width of
+# Supplementary Fig. S2 (15 in) so the two stack on one page. Inches, measured
+# from the bottom-left; the key needs 2.7 in for its longest label.
+W, H = 14.9, 3.0
+LEFT, BOTTOM = 1.0, 0.95        # room for the y label + ticks, x ticks + label
+PANEL, GAP = 1.63, 0.6          # square panel side; gap holds the next y ticks
+KEY_X = 11.64
 
 # ── TYPOGRAPHY ───────────────────────────────────────────────────────────────
 # One multiplier for every size, so style.py's hierarchy survives the scaling.
@@ -109,12 +115,13 @@ x = comp["complexity"]
 f1 = pd.DataFrame({m: comp[f"f1_{m}_{ARM}"] for m in ORDER})
 
 # ── FIGURE ───────────────────────────────────────────────────────────────────
-fig, axes = plt.subplots(NROW, NCOL, figsize=(11.4, 7.2))
-flat = axes.ravel()
+fig = plt.figure(figsize=(W, H))
+flat = [fig.add_axes([(LEFT + k * (PANEL + GAP)) / W, BOTTOM / H, PANEL / W, PANEL / H])
+        for k in range(len(ORDER))]
+flat.append(fig.add_axes([KEY_X / W, 0, 1 - KEY_X / W, 1]))   # the key
 
 for k, m in enumerate(ORDER):
     ax = flat[k]
-    row, col = divmod(k, NCOL)
     ax.set_xscale("log")
 
     for f in KEYED:
@@ -131,53 +138,35 @@ for k, m in enumerate(ORDER):
     S.square_axes(ax)
     ax.grid(axis="y", alpha=0.25, lw=0.8)
 
-    # Tick labels only on the outer edge. "Bottom of its column" is not the same
-    # as "bottom row": the third column ends at row 0, because the cell beneath
-    # it holds the key.
-    # Every panel prints its own y ticks (0.5 / 0.75 / 1), so a reader can read a
-    # value off any panel without tracking back to the left column.
-    #
-    # x is different: its labels are long ("0.0005"), and on the inner panels
-    # they would sit directly under the panel below's title. Hiding the numbers
-    # but keeping the marks would leave unlabelled dashes, so length=0 strips
-    # the marks on the same panels.
-    bottom_of_column = (k + NCOL) >= len(ORDER)
-    if not bottom_of_column:
-        ax.set_xticklabels([])
-        ax.tick_params(axis="x", length=0)
-
-# The empty sixth cell becomes the key.
+# The sixth axes holds the key, beside the last panel.
 key_ax = flat[len(ORDER)]
 key_ax.axis("off")
 key_ax.legend(handles=[Line2D([0], [0], color="none", marker="o",
                               markerfacecolor=VAR_COLORS[f],
                               markeredgecolor="white", markeredgewidth=1.4,
                               ms=MS, label=VAR_NAMES[f]) for f in KEYED],
-              loc="center", frameon=False, handletextpad=0.6,
+              loc="center left", frameon=False, handletextpad=0.6,
               labelspacing=0.85, fontsize=FS_LEGEND)
 
 # Figure-level axis labels: every panel shares one scale, so labelling each of
 # them six times would spend space repeating the same two strings.
 # One label per axis for the whole figure: all five panels share both scales.
-fig.supxlabel("Task complexity (log scale)", fontsize=FS_LABEL, fontweight="normal")
-supy = fig.supylabel("F$_1$ Score", fontsize=FS_LABEL, fontweight="normal")
-
-fig.tight_layout()
+ROW_W = len(ORDER) * PANEL + (len(ORDER) - 1) * GAP
+fig.supxlabel("Task complexity (log scale)", fontsize=FS_LABEL, fontweight="normal",
+              x=(LEFT + ROW_W / 2) / W, y=0.02, va="bottom")
+supy = fig.supylabel("F$_1$ Score", fontsize=FS_LABEL, fontweight="normal",
+                     y=(BOTTOM + PANEL / 2) / H)
 fig.canvas.draw()
 
-# supylabel defaults to the far left edge of the canvas, which on a 3x2 grid
-# leaves it a long way from the numbers it describes. Pull it in to sit just
-# left of the y tick labels, measured after the draw because square_axes fixes
-# the panel geometry only at draw time.
+# Put the y label just left of the first panel's tick labels.
 _tick_left = min(lb.get_window_extent().x0
-                 for k in (0, NCOL) for lb in flat[k].get_yticklabels())
+                 for lb in flat[0].get_yticklabels())
 supy.set_x(_tick_left / fig.get_figwidth() / fig.dpi - 0.30 / fig.get_figwidth())
 
 # A centred outer tick label sits half outside the box; turn the two ends in.
-for k in range(len(ORDER)):
-    if (k + NCOL) >= len(ORDER):
-        flat[k].get_xticklabels()[0].set_ha("left")
-        flat[k].get_xticklabels()[-1].set_ha("right")
+for ax in flat[:len(ORDER)]:
+    ax.get_xticklabels()[0].set_ha("left")
+    ax.get_xticklabels()[-1].set_ha("right")
 
 # Diagnostics only - deliberately not drawn. At n = 6 the rank correlation is
 # the weakest number available here (near the top only 1.0, 0.943, 0.886, 0.829
